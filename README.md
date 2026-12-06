@@ -1,70 +1,81 @@
 # BriefReady
 
-Paste a vague project request and get an editable draft brief that separates what the client
-**confirmed**, what is **unclear** and what is **missing**, without inventing details.
+Turn a pasted client project request into an editable brief, deliverables checklist, and prioritised client question list—separating what is **Confirmed**, what is **Unclear**, and what is **Missing** without inventing details.
 
-**Live link:** _add after deploying_
+**Live App:** ADD-LINK-AFTER-DEPLOY
 
-## Features (Round 2)
-- Paste one request; the original wording stays beside the review, with cited phrases highlighted
-- Confirmed / Unclear / Missing labels; every Confirmed or Unclear extraction quotes the request
-- Vague-term flagging and six kickoff decisions (scope, content, definition of done, date, budget, style)
-- Editable findings (including inline notes on Missing decisions), brief, deliverables checklist and prioritised client questions (up to 6), with Copy and Copy all
-- Non-destructive `Edit request` flow (`Cancel` returns to your reviewed draft), `Ctrl+Enter` submit, and draft saved in browser with `Clear draft`
-- Rules fallback, so the app still works if the AI is unavailable
+Freelancers often get vague requests like "need a website for my bakery, something modern, soon." BriefReady shows what the client actually said, what is unclear, and what is missing, so you can ask the right questions before starting.
 
-## How it works
+## Features
+
+- **Single-paste intake (up to 8,000 characters):** Paste raw chat or email text, try one of the 4 built-in example requests, or submit with `Ctrl+Enter` / `Cmd+Enter`.
+- **Pinned, read-only original request:** Displays the client's original wording alongside the review, highlighting verified confirmed phrases and unclear/vague spans.
+- **Quote-verified extraction:** Every `Confirmed` or `Unclear` item must match an exact phrase in the request (`[start, end]` character offsets). Unverified claims are discarded, and displayed wording comes directly from the client's text.
+- **Deterministic guards:**
+  - Negated requests (e.g., `"No payments needed"`) are converted to `Constraint or exclusion`.
+  - Questions and hedged sentences (`maybe`, `around`, `?`, etc.) are demoted to `Unclear`.
+  - Subjective terms (`modern`, `simple`, `ASAP`, `cheap`, `flexible`, etc.) are flagged as `Unclear`.
+  - Unstated kickoff decisions (`Pages and scope`, `Content and responsibilities`, `Definition of done`, `Deadline`, `Budget`, `Visual style`) are tracked as `Missing`.
+- **Interactive findings review:** Filter by `All`, `Confirmed`, `Unclear`, or `Missing`; edit wording (with `Restore quote` to revert); switch `Confirmed`/`Unclear` labels (`Confirmed` is disabled for items without a client quote); remove points; add inline notes on `Missing` decisions; or add custom open points.
+- **Editable deliverables with copy actions:**
+  - **Project brief:** Lists confirmed facts only; unclear quotes, user notes, and missing fields stay marked `"To be confirmed"`.
+  - **Deliverables checklist:** Tracks confirmed deliverables and features alongside unresolved items and core blockers.
+  - **Questions for the client:** Up to 6 plain-English questions ranked by kickoff risk.
+  - Supports direct editing (`Discard my text edits` to reset), `Copy`, `Copy all`, and tabbed or combined (`Show all`) views.
+- **Non-destructive request editing & browser persistence:** Drafts persist in `localStorage` (`Clear draft and start again` deletes the local draft). `Edit request` lets you revise the pasted text with a `Cancel` option to return to your current review.
+- **Automatic rules fallback:** If `/api/analyze` or Gemini is unavailable, client-side rule and lexicon extraction runs automatically so the workflow continues uninterrupted.
+
+## How It Works
+
 ```
-Browser -> /api/analyze (Vercel function) -> Gemini (JSON) -> Zod check
-        -> quote verifier -> findings -> editable brief, checklist, questions
+Browser (React) -> POST /api/analyze (Vercel Function) -> Gemini JSON -> Zod validation
+                -> Quote & Rule Verifier (shared/match.ts + shared/analyze.ts)
+                -> Findings -> Brief, Checklist & Questions (shared/brief.ts)
 ```
-| File | Role |
+
+| Path | Role |
 |---|---|
-| `shared/match.ts` | Finds each quote in the request and returns its position |
-| `shared/analyze.ts` | Drops unproven items, demotes vague or tentative ones, adds Missing decisions |
-| `shared/rules.ts`, `shared/lexicon.ts` | Fallback extraction and vague terms |
-| `shared/brief.ts` | Brief, checklist and questions |
-| `api/analyze.ts` | Keeps the API key on the server; raw-stream body fallback, length and rate limits |
-| `src/` | React interface |
+| `api/analyze.ts` | Server-side Gemini proxy (`GEMINI_API_KEY`), raw-stream JSON body fallback, 8,000-char limit (`413`), per-instance IP rate limit (`429`), `<client_request>` prompt isolation, 12 s timeout, `Cache-Control: no-store`. |
+| `shared/types.ts` | Categories, kickoff decisions, severity ranks, `Finding` type, and Zod `ProposalListSchema`. |
+| `shared/match.ts` | `findSpan`: normalises NFKC Unicode, smart quotes, whitespace, and case with whole-word boundaries, returning exact `[start, end]` offsets in the original text. |
+| `shared/analyze.ts` | `verify`, `analyze`, and finding-edit helpers (`addCustomFinding`, `updateFinding`, `removeFinding`). |
+| `shared/rules.ts`, `shared/lexicon.ts` | Deterministic rule extraction, negation/tentative detection, and vague-term lexicon. |
+| `shared/brief.ts` | Generates the draft brief, deliverables checklist, and ranked client questions. |
+| `src/` | React 19, TypeScript, Tailwind CSS v4 interface (`App.tsx`, `Source.tsx`, `Findings.tsx`, `OutputBox.tsx`, `api.ts`, `storage.ts`). |
+| `tests/` | Vitest suite (`core.test.ts`, `api.test.ts`), 15 sample request fixtures (`fixtures.ts`), and Playwright browser script (`e2e.py`). |
 
-Main technical decision: the AI only *proposes* quotes. Code checks them, and the text shown
-is the client's own words, not the model's.
+## Tech Stack
 
-## Run it
+- **Frontend:** React 19, TypeScript 5.8, Vite 8, Tailwind CSS v4
+- **Validation & Testing:** Zod 4, Vitest 5, Playwright (Python E2E script)
+- **Backend & AI:** Vercel Node serverless function (`api/analyze.ts`), Google Gemini API (`gemini-flash-latest`, `temperature: 0`, structured JSON `responseSchema`)
+
+## Running Locally
+
 ```bash
 npm install
-npm run dev      # interface only; uses the rules fallback
-npm test         # unit tests (36 tests across tests/core.test.ts and tests/api.test.ts)
-npx vercel dev   # interface plus API; put GEMINI_API_KEY in .env.local
+npm run dev      # Start frontend locally (uses rules fallback without serverless API)
+npm test         # Run unit tests (36 tests across tests/core.test.ts and tests/api.test.ts)
+npm run build    # Type-check (tsc --noEmit) and build production bundle to dist/
 ```
-Browser test: `npm run build && npx vite preview`, then `python3 tests/e2e.py` (needs Playwright for Python).
 
-## Deploy
-Import the repository in Vercel (preset: Vite), add `GEMINI_API_KEY` under Environment Variables, deploy.
+To run with `/api/analyze` locally, copy `.env.example` to `.env.local`, set `GEMINI_API_KEY`, and run `npx vercel dev`.
 
-## Changes from the Round 1 plan
-- AI timeout is 12 s on the server (14 s in the browser) instead of 6 s, to avoid needless fallbacks.
-- The model returns only category, label and quote. Priority is assigned by code, and displayed wording is the quote itself.
-- Negated requests ("no payments") become exclusions; questions and hedged sentences are Unclear.
-- Added raw-stream request body fallback in `api/analyze.ts` for Vite preset compatibility, plus `Edit request` and checklist edit sync.
-- TypeScript is pinned to `^5.8.3` for clean registry resolution.
-- Interactive proof jumping, the Client Reply Loop and the Start-Readiness Check are Round 3 work.
-- Freelancer walkthroughs have not been done yet (see `docs/evidence`).
+Browser E2E check (requires Playwright for Python):
 
-## Three improvements for Round 3
-1. **Bidirectional Proof Navigation & Multi-Span Inspection:** click any finding to scroll and spotlight its exact phrase in the request (and click a highlighted phrase to jump to its finding), handling multiple/overlapping spans.
-2. **Client Reply Loop (`userLocked` Diff Merge):** paste the client's answers, re-verify, and review what moves from Missing/Unclear to Confirmed while preserving manual edits.
-3. **Start-Readiness Gate & Handoff Pack:** show which kickoff decisions still block the start, warn on unresolved blockers, and export a clean client-ready summary.
+```bash
+npm run build && npx vite preview
+python tests/e2e.py
+```
 
-## Privacy, security and limits
-- No accounts or database. The request is sent to Google's Gemini API when AI is configured.
-- API key stays server-side. Request text is treated as data; unproven output is discarded.
-- The quote check proves words exist, not that they were interpreted correctly. Review every point.
-- English only. The rules fallback recognises a limited vocabulary. The rate limit is per server instance.
+## Privacy, Security & Scope
 
-## Disclosure
-Code and documentation were written with significant AI assistance (Claude by Anthropic for the
-initial Round 2 build; Google Antigravity / Gemini for Round 1 planning, code review, Vercel
-request-body and checklist fixes, and Round 2 packaging) during the event windows. External
-service: Google Gemini API. Libraries: React, Vite, TypeScript, Tailwind CSS, Zod, Vitest, under
-their own licences. Test requests in `tests/fixtures.ts` are illustrative, not real client messages.
+- **No accounts or database:** Drafts are stored only in the user's browser `localStorage`.
+- **Server-side API key:** `GEMINI_API_KEY` stays inside `api/analyze.ts`; responses set `Cache-Control: no-store`.
+- **Prompt isolation:** Request text is wrapped in `<client_request>` tags with embedded tags stripped, and AI output is validated by Zod and `findSpan`.
+- **Human verification required:** Quote matching verifies that cited words appear in the request, not that intent was interpreted correctly. Review all extracted points and questions before sending.
+- **Current scope:** English text only; the rules fallback uses a fixed pattern and lexicon set; IP rate limiting in `api/analyze.ts` is stored in memory per serverless instance.
+
+## AI assistance
+
+Built with AI coding assistance (Claude by Anthropic and Google Antigravity). Runtime AI: Google Gemini API.
