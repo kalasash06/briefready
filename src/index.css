@@ -1,0 +1,90 @@
+@import "tailwindcss";
+
+/* Editorial Palette: #F2F2F2 paper · #D9D9D9 hairline · #0F1B27 navy · #BFAFAF dusty rose · #0D0D0D ink */
+:root {
+  --paper: #f2f2f2;
+  --line: #d9d9d9;
+  --navy: #0f1b27;
+  --rose: #bfafaf;
+  --rose-deep: #8c7474;
+  --black: #0d0d0d;
+  --muted: #5b6672;
+}
+
+body {
+  background: var(--paper);
+  color: var(--navy);
+  font-size: 15px;
+  line-height: 1.6;
+  @apply antialiased;
+}
+
+.font-editorial {
+  font-family: Georgia, "Times New Roman", serif;
+  letter-spacing: -0.015em;
+}
+
+.card {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 1.5rem;
+  box-shadow: 0 1px 3px rgba(15, 27, 39, 0.04);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  background: #ffffff;
+  border: 1px solid var(--line);
+  color: var(--navy);
+  border-radius: 999px;
+  padding: 0.45rem 1rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.btn:hover:not(:disabled) {
+  border-color: var(--navy);
+  background: #fafafa;
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #ffffff;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--black);
+  border-color: var(--black);
+}
+
+.field {
+  background: #ffffff;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.65rem 0.85rem;
+  color: var(--navy);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.field:focus {
+  border-color: var(--navy);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(191, 175, 175, 0.45);
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--rose-deep);
+  outline-offset: 2px;
+}
