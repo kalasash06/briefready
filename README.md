@@ -78,4 +78,4 @@ python tests/e2e.py
 
 ## AI assistance
 
-Built with AI coding assistance (Claude by Anthropic and Google Antigravity). Runtime AI: Google Gemini API.
+Built with AI coding assistance (Claude by Anthropic and Google Antigravity). Runtime AI: Groq API (`openai/gpt-oss-120b`), with Google Gemini as an optional backup provider. Every AI result is checked in code against the client's exact words, and a rules-based fallback runs if no AI is available.
